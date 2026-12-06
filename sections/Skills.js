@@ -1,38 +1,57 @@
 "use client";
-import { FadeIn, StaggerContainer, StaggerItem } from "@/components/Animations";
-import { portfolioData } from "@/data/portfolio";
+
 import * as Icons from "lucide-react";
+import { FadeIn, StaggerContainer, StaggerItem } from "@/components/Animations";
+import { EmptyState, ErrorState, LoadingCards } from "@/components/AsyncState";
+import SectionHeading from "@/components/SectionHeading";
+import { skillIconMap } from "@/data/skillIcons";
+import { site } from "@/data/site";
+import { usePublishedCollection } from "@/hooks/usePublishedCollection";
+import { COLLECTIONS } from "@/lib/firestore";
 
 export default function Skills() {
-  const { skills } = portfolioData;
+  const { items: skills, loading, error, isEmpty, retry } = usePublishedCollection(
+    COLLECTIONS.skills
+  );
 
   return (
-    <section id="skills" className="py-24 relative bg-zinc-900/50">
+    <section id="skills" className="relative bg-zinc-900/50 py-24">
       <div className="container mx-auto px-6">
         <FadeIn>
-          <h2 className="space-font text-3xl md:text-5xl font-bold mb-12 text-zinc-100 flex items-center gap-4">
-            <span className="text-violet-500 text-xl font-normal">02.</span>
-            My Arsenal
-            <div className="h-px bg-zinc-800 flex-grow ml-4" />
-          </h2>
+          <SectionHeading {...site.headings.skills} />
         </FadeIn>
 
-        <StaggerContainer className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
-          {skills.map((skill, index) => {
-            const IconComponent = Icons[skill.icon] || Icons.Code2;
-            
-            return (
-              <StaggerItem key={index}>
-                <div className="group flex flex-col items-center justify-center p-6 bg-zinc-950 border border-zinc-800 rounded-2xl transition-all duration-300 hover:border-violet-500/50 hover:bg-violet-500/5 hover:shadow-[0_0_20px_rgba(139,92,246,0.1)] hover:-translate-y-1">
-                  <IconComponent className="w-8 h-8 text-zinc-400 group-hover:text-violet-400 transition-colors mb-3" />
-                  <span className="text-sm font-medium text-zinc-300 group-hover:text-zinc-100 text-center">
-                    {skill.name}
-                  </span>
-                </div>
-              </StaggerItem>
-            );
-          })}
-        </StaggerContainer>
+        {loading ? (
+          <LoadingCards
+            count={12}
+            className="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-5"
+          />
+        ) : error ? (
+          <ErrorState onRetry={retry} />
+        ) : isEmpty ? (
+          <EmptyState />
+        ) : (
+          <StaggerContainer className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 md:gap-4 lg:grid-cols-5">
+            {skills.map((skill) => {
+              const IconComponent =
+                Icons[skillIconMap[skill.icon]] || Icons.Code2;
+
+              return (
+                <StaggerItem key={skill.id}>
+                  <div className="group flex h-full flex-col items-center justify-center rounded-2xl border border-zinc-800 bg-zinc-950 p-5 transition-all duration-300 hover:-translate-y-1 hover:border-violet-500/50 hover:bg-violet-500/5 hover:shadow-[0_0_20px_rgba(139,92,246,0.1)] md:p-6">
+                    <IconComponent
+                      className="mb-3 h-8 w-8 transition-transform duration-300 group-hover:scale-110"
+                      style={{ color: skill.color }}
+                    />
+                    <span className="text-center text-sm font-medium text-zinc-300 group-hover:text-zinc-100">
+                      {skill.title}
+                    </span>
+                  </div>
+                </StaggerItem>
+              );
+            })}
+          </StaggerContainer>
+        )}
       </div>
     </section>
   );

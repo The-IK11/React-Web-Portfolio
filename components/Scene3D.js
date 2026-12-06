@@ -40,7 +40,7 @@ function FloatingCodeSymbols() {
             fillOpacity={0.4}
             outlineWidth={0.02}
             outlineColor="#8b5cf6"
-            font="https://fonts.gstatic.com/s/spacegrotesk/v15/V8mQoQDjQSkGpu8pnHXFAAThRQhMw_II0A.woff"
+            font="/fonts/space-grotesk-400.woff"
           >
             {item.symbol}
           </Text>

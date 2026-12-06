@@ -1,45 +1,35 @@
 "use client";
-import { portfolioData } from "@/data/portfolio";
-import { Mail } from "lucide-react";
-import { FaGithub, FaLinkedin, FaTwitter } from "react-icons/fa";
+
 import Link from "next/link";
+import { ArrowUp } from "lucide-react";
+import SocialLinks from "@/components/SocialLinks";
+import { profile } from "@/data/profile";
+import { site } from "@/data/site";
 
 export default function Footer() {
-  const { contact, hero } = portfolioData;
-
-  const socialLinks = [
-    { icon: FaGithub, href: contact.github, label: "GitHub" },
-    { icon: FaLinkedin, href: contact.linkedin, label: "LinkedIn" },
-    { icon: FaTwitter, href: contact.twitter, label: "Twitter" },
-    { icon: Mail, href: `mailto:${contact.email}`, label: "Email" },
-  ];
-
   return (
     <footer className="border-t border-zinc-900 bg-zinc-950 py-12">
-      <div className="container mx-auto px-6 flex flex-col items-center">
-        <div className="flex space-x-6 mb-8">
-          {socialLinks.map((social, index) => {
-            const Icon = social.icon;
-            return (
-              <Link
-                key={index}
-                href={social.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="p-3 bg-zinc-900 rounded-full text-zinc-400 hover:text-violet-400 hover:bg-violet-500/10 hover:shadow-[0_0_15px_rgba(139,92,246,0.2)] hover:-translate-y-1 transition-all duration-300"
-                aria-label={social.label}
-              >
-                <Icon className="w-5 h-5" />
-              </Link>
-            );
-          })}
-        </div>
-        <p className="text-zinc-600 text-sm space-font text-center">
-          Designed & Built by <span className="text-violet-400/80">{hero.name}</span>
+      <div className="container mx-auto flex flex-col items-center px-6">
+        <SocialLinks socials={profile.socials} />
+
+        <p className="mt-8 text-center text-sm text-zinc-600">
+          Designed &amp; Built by{" "}
+          <span className="text-violet-400/80">{profile.name}</span>
         </p>
-        <p className="text-zinc-700 text-xs mt-2">
-          &copy; {new Date().getFullYear()} All rights reserved.
+        <p className="space-font mt-2 text-center text-xs text-zinc-700">
+          {site.footer.tagline}
         </p>
+        <p className="mt-1 text-center text-xs text-zinc-700">
+          &copy; {new Date().getFullYear()} {profile.name}. {site.footer.rights}
+        </p>
+
+        <Link
+          href="#home"
+          className="mt-6 inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 transition-colors hover:text-violet-300"
+        >
+          <ArrowUp className="h-3.5 w-3.5" />
+          Back to top
+        </Link>
       </div>
     </footer>
   );

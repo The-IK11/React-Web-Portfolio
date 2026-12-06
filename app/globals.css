@@ -2,7 +2,7 @@
 
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-space: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-space: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
 }
 
 @utility space-font {
@@ -17,6 +17,14 @@
 body {
   background-color: var(--background);
   color: var(--foreground);
+}
+
+html {
+  scroll-padding-top: 5rem;
+}
+
+section {
+  scroll-margin-top: 4.5rem;
 }
 
 /* Base styles for Lenis */

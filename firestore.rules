@@ -1,0 +1,336 @@
+rules_version = '2';
+
+// ===============================================================
+// PROPOSED DATA MODEL (review before deploy)
+// ===============================================================
+//
+// All portfolio collections share this envelope:
+//   title:        string    required
+//   displayOrder: int       required, 0..999
+//   isPublished:  bool      required
+//   createdAt:    timestamp required, serverTimestamp(), immutable
+//   updatedAt:    timestamp required, serverTimestamp()
+//
+// projects/{projectId}
+//   title, description, technologies: list<string> 1..10 items
+//   imageUrl (https), playStoreUrl?, appStoreUrl?, demoUrl?, statusNote?
+//
+// experiences/{experienceId}
+//   title (role), company, duration (verbatim string), description
+//
+// skills/{skillId}
+//   title, icon ("Icons.xxx"), color ("#RRGGBB")
+//
+// services/{serviceId}
+//   title, description, imageUrl
+//
+// publications/{publicationId}
+//   title, description, type ("Package"|"Open Source"), date (string label),
+//   linkUrl, imageUrl
+//
+// education/{educationId}
+//   title, institution, location, period (string label), result?
+//
+// certifications/{certificationId}
+//   title, issuer, date (string label)
+//
+// contactMessages/{messageId}
+//   name, email, subject, message, status ("new"|"read"|"replied"|"archived"),
+//   createdAt, updatedAt?
+//
+// admins/{uid}
+//   uid, email, displayName, createdAt. Managed ONLY from the Firebase Console
+//   or Admin SDK. No client writes, no list, no privilege escalation.
+//
+// NOTE: rules cannot iterate lists, so technologies validates every possible
+// index (up to 10 items) explicitly: each element must be a string of 1..40
+// characters. Unsupported/extra elements cause the write to be denied.
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // -----------------------------------------------------------
+    // Helpers
+    // -----------------------------------------------------------
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function hasOnlyFields(data, allowed) {
+      return data.keys().hasOnly(allowed);
+    }
+
+    function hasAllFields(data, required) {
+      return data.keys().hasAll(required);
+    }
+
+    function isStringField(data, field, minLen, maxLen) {
+      return data[field] is string &&
+        data[field].size() >= minLen &&
+        data[field].size() <= maxLen;
+    }
+
+    function isOptionalStringField(data, field, minLen, maxLen) {
+      return !(field in data) || isStringField(data, field, minLen, maxLen);
+    }
+
+    function isValidUrlValue(url) {
+      return url is string &&
+        url.size() <= 500 &&
+        url.matches('^https://[^\\s]+$');
+    }
+
+    function isOptionalUrlField(data, field) {
+      return !(field in data) || isValidUrlValue(data[field]);
+    }
+
+    function isValidEmailValue(email) {
+      return email is string &&
+        email.size() <= 200 &&
+        email.matches('^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$');
+    }
+
+    function isDisplayOrder(value) {
+      return value is int && value >= 0 && value <= 999;
+    }
+
+    function isValidListElement(value, index, maxItemLen) {
+      return value.size() <= index ||
+        (value[index] is string &&
+         value[index].size() >= 1 &&
+         value[index].size() <= maxItemLen);
+    }
+
+    // Rules cannot iterate lists, so every possible index (max 10 items) is
+    // validated explicitly. This checks the type and length of every element,
+    // not just the joined size.
+    function isValidTechnologyList(value) {
+      return value is list &&
+        value.size() >= 1 &&
+        value.size() <= 10 &&
+        isValidListElement(value, 0, 40) &&
+        isValidListElement(value, 1, 40) &&
+        isValidListElement(value, 2, 40) &&
+        isValidListElement(value, 3, 40) &&
+        isValidListElement(value, 4, 40) &&
+        isValidListElement(value, 5, 40) &&
+        isValidListElement(value, 6, 40) &&
+        isValidListElement(value, 7, 40) &&
+        isValidListElement(value, 8, 40) &&
+        isValidListElement(value, 9, 40);
+    }
+
+    function isPublishableEnvelope(data, allowed, required) {
+      return hasOnlyFields(data, allowed) &&
+        hasAllFields(data, required) &&
+        isStringField(data, 'title', 1, 120) &&
+        isDisplayOrder(data.displayOrder) &&
+        data.isPublished is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // -----------------------------------------------------------
+    // Domain validators (used on create AND update)
+    // -----------------------------------------------------------
+    function isValidProject(data) {
+      return isPublishableEnvelope(
+          data,
+          ['title','description','technologies','imageUrl','playStoreUrl','appStoreUrl','demoUrl','statusNote','displayOrder','isPublished','createdAt','updatedAt'],
+          ['title','description','technologies','imageUrl','displayOrder','isPublished','createdAt','updatedAt']
+        ) &&
+        isStringField(data, 'description', 1, 2000) &&
+        isValidTechnologyList(data.technologies) &&
+        isValidUrlValue(data.imageUrl) &&
+        isOptionalUrlField(data, 'playStoreUrl') &&
+        isOptionalUrlField(data, 'appStoreUrl') &&
+        isOptionalUrlField(data, 'demoUrl') &&
+        isOptionalStringField(data, 'statusNote', 1, 300);
+    }
+
+    function isValidExperience(data) {
+      return isPublishableEnvelope(
+          data,
+          ['title','company','duration','description','displayOrder','isPublished','createdAt','updatedAt'],
+          ['title','company','duration','description','displayOrder','isPublished','createdAt','updatedAt']
+        ) &&
+        isStringField(data, 'company', 1, 120) &&
+        isStringField(data, 'duration', 1, 80) &&
+        isStringField(data, 'description', 1, 2000);
+    }
+
+    function isValidSkill(data) {
+      return isPublishableEnvelope(
+          data,
+          ['title','icon','color','displayOrder','isPublished','createdAt','updatedAt'],
+          ['title','icon','color','displayOrder','isPublished','createdAt','updatedAt']
+        ) &&
+        isStringField(data, 'icon', 5, 60) &&
+        data.icon.matches('^Icons\\.[a-z_]+$') &&
+        isStringField(data, 'color', 7, 7) &&
+        data.color.matches('^#[0-9A-Fa-f]{6}$');
+    }
+
+    function isValidService(data) {
+      return isPublishableEnvelope(
+          data,
+          ['title','description','imageUrl','displayOrder','isPublished','createdAt','updatedAt'],
+          ['title','description','imageUrl','displayOrder','isPublished','createdAt','updatedAt']
+        ) &&
+        isStringField(data, 'description', 1, 2000) &&
+        isValidUrlValue(data.imageUrl);
+    }
+
+    function isValidPublication(data) {
+      return isPublishableEnvelope(
+          data,
+          ['title','description','type','date','linkUrl','imageUrl','displayOrder','isPublished','createdAt','updatedAt'],
+          ['title','description','type','date','linkUrl','imageUrl','displayOrder','isPublished','createdAt','updatedAt']
+        ) &&
+        isStringField(data, 'description', 1, 2000) &&
+        data.type in ['Package', 'Open Source'] &&
+        isStringField(data, 'date', 1, 40) &&
+        isValidUrlValue(data.linkUrl) &&
+        isValidUrlValue(data.imageUrl);
+    }
+
+    function isValidEducation(data) {
+      return isPublishableEnvelope(
+          data,
+          ['title','institution','location','period','result','displayOrder','isPublished','createdAt','updatedAt'],
+          ['title','institution','location','period','displayOrder','isPublished','createdAt','updatedAt']
+        ) &&
+        isStringField(data, 'institution', 1, 160) &&
+        isStringField(data, 'location', 1, 80) &&
+        isStringField(data, 'period', 1, 80) &&
+        isOptionalStringField(data, 'result', 1, 80);
+    }
+
+    function isValidCertification(data) {
+      return isPublishableEnvelope(
+          data,
+          ['title','issuer','date','displayOrder','isPublished','createdAt','updatedAt'],
+          ['title','issuer','date','displayOrder','isPublished','createdAt','updatedAt']
+        ) &&
+        isStringField(data, 'issuer', 1, 160) &&
+        isStringField(data, 'date', 1, 40);
+    }
+
+    // -----------------------------------------------------------
+    // Portfolio content: public read of published docs, admin write
+    // -----------------------------------------------------------
+    match /projects/{projectId} {
+      allow read: if resource.data.isPublished == true || isAdmin();
+      allow create: if isAdmin() && isValidProject(request.resource.data) &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+      allow update: if isAdmin() && isValidProject(request.resource.data) &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    match /experiences/{experienceId} {
+      allow read: if resource.data.isPublished == true || isAdmin();
+      allow create: if isAdmin() && isValidExperience(request.resource.data) &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+      allow update: if isAdmin() && isValidExperience(request.resource.data) &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    match /skills/{skillId} {
+      allow read: if resource.data.isPublished == true || isAdmin();
+      allow create: if isAdmin() && isValidSkill(request.resource.data) &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+      allow update: if isAdmin() && isValidSkill(request.resource.data) &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    match /services/{serviceId} {
+      allow read: if resource.data.isPublished == true || isAdmin();
+      allow create: if isAdmin() && isValidService(request.resource.data) &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+      allow update: if isAdmin() && isValidService(request.resource.data) &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    match /publications/{publicationId} {
+      allow read: if resource.data.isPublished == true || isAdmin();
+      allow create: if isAdmin() && isValidPublication(request.resource.data) &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+      allow update: if isAdmin() && isValidPublication(request.resource.data) &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    match /education/{educationId} {
+      allow read: if resource.data.isPublished == true || isAdmin();
+      allow create: if isAdmin() && isValidEducation(request.resource.data) &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+      allow update: if isAdmin() && isValidEducation(request.resource.data) &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    match /certifications/{certificationId} {
+      allow read: if resource.data.isPublished == true || isAdmin();
+      allow create: if isAdmin() && isValidCertification(request.resource.data) &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+      allow update: if isAdmin() && isValidCertification(request.resource.data) &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    // -----------------------------------------------------------
+    // Contact messages: anyone creates, only admins read/manage
+    // -----------------------------------------------------------
+    match /contactMessages/{messageId} {
+      allow create: if
+        hasOnlyFields(request.resource.data, ['name','email','subject','message','status','createdAt']) &&
+        hasAllFields(request.resource.data, ['name','email','subject','message','status','createdAt']) &&
+        isStringField(request.resource.data, 'name', 1, 100) &&
+        isValidEmailValue(request.resource.data.email) &&
+        isStringField(request.resource.data, 'subject', 1, 150) &&
+        isStringField(request.resource.data, 'message', 1, 5000) &&
+        request.resource.data.status == 'new' &&
+        request.resource.data.createdAt == request.time;
+
+      allow read, delete: if isAdmin();
+
+      allow update: if isAdmin() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+        request.resource.data.status in ['new','read','replied','archived'] &&
+        request.resource.data.updatedAt is timestamp &&
+        request.resource.data.updatedAt == request.time;
+    }
+
+    // -----------------------------------------------------------
+    // Admins: read your own record only; writes are Console/Admin-only
+    // -----------------------------------------------------------
+    match /admins/{uid} {
+      allow get: if isAuthenticated() && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+  }
+}

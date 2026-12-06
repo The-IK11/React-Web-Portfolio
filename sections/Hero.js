@@ -1,62 +1,80 @@
 "use client";
-import { FadeIn } from "@/components/Animations";
-import { portfolioData } from "@/data/portfolio";
-import { ArrowRight, Mail } from "lucide-react";
+
 import Link from "next/link";
+import { ArrowRight, Download, Mail } from "lucide-react";
+import { FadeIn } from "@/components/Animations";
 import Scene3D from "@/components/Scene3D";
+import { profile } from "@/data/profile";
+import { site } from "@/data/site";
 
 export default function Hero() {
-  const { hero } = portfolioData;
-
   return (
-    <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-20">
-      {/* 3D Background */}
+    <section
+      id="home"
+      className="relative flex min-h-screen items-center justify-center overflow-hidden pt-20"
+    >
       <Scene3D />
 
-      {/* Background glow (fallback/addition to 3D) */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-violet-500/20 rounded-full blur-[120px] pointer-events-none z-0" />
+      <div className="pointer-events-none absolute left-1/2 top-1/2 z-0 h-[600px] w-[600px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-500/20 blur-[120px]" />
 
-      <div className="container mx-auto px-6 relative z-10">
-        <div className="max-w-3xl flex flex-col items-start">
+      <div className="container relative z-10 mx-auto px-6">
+        <div className="flex max-w-3xl flex-col items-start">
           <FadeIn delay={0.1}>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-500/10 border border-violet-500/20 text-violet-300 text-sm font-medium mb-6">
-              <span className="w-2 h-2 rounded-full bg-violet-500 animate-pulse" />
-              Available for work
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-violet-500/20 bg-violet-500/10 px-3 py-1 text-sm font-medium text-violet-300">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-violet-500" />
+              {site.availability}
             </div>
           </FadeIn>
 
           <FadeIn delay={0.2}>
-            <h1 className="space-font text-5xl md:text-7xl font-bold tracking-tight mb-4 text-white">
-              Hi, I&apos;m <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-400 to-indigo-400">{hero.name}</span>
+            <h1 className="space-font mb-4 text-4xl font-bold tracking-tight text-white sm:text-5xl md:text-7xl">
+              {profile.greetingPrefix}{" "}
+              <span className="bg-gradient-to-r from-violet-400 to-indigo-400 bg-clip-text text-transparent">
+                {profile.name}
+              </span>
             </h1>
           </FadeIn>
 
           <FadeIn delay={0.3}>
-            <h2 className="text-2xl md:text-3xl text-zinc-400 font-medium mb-6">
-              {hero.tagline}
+            <h2 className="mb-4 max-w-2xl text-xl font-medium text-zinc-400 sm:text-2xl md:text-3xl">
+              {profile.tagline}
             </h2>
           </FadeIn>
 
           <FadeIn delay={0.4}>
-            <p className="text-lg text-zinc-500 mb-10 max-w-2xl leading-relaxed">
-              {hero.description}
+            <p className="mb-2 hidden text-base text-zinc-500 md:block md:text-lg">
+              {profile.subtitles.desktop}
+            </p>
+            <p className="mb-10 text-base text-zinc-500 md:hidden">
+              {profile.subtitles.mobile}
             </p>
           </FadeIn>
 
           <FadeIn delay={0.5} className="flex flex-wrap items-center gap-4">
-            <Link 
-              href={hero.cta.primary.href}
-              className="inline-flex items-center justify-center gap-2 bg-violet-600 hover:bg-violet-500 text-white px-8 py-4 rounded-xl font-medium transition-all hover:scale-105 active:scale-95 shadow-[0_0_20px_rgba(139,92,246,0.3)] hover:shadow-[0_0_30px_rgba(139,92,246,0.5)]"
+            <a
+              href={profile.resume.path}
+              download={profile.resume.downloadName}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-violet-600 px-6 py-3.5 font-medium text-white shadow-[0_0_20px_rgba(139,92,246,0.3)] transition-all hover:scale-105 hover:bg-violet-500 hover:shadow-[0_0_30px_rgba(139,92,246,0.5)] active:scale-95 sm:px-8 sm:py-4"
             >
-              {hero.cta.primary.label}
-              <ArrowRight className="w-4 h-4" />
+              <Download className="h-4 w-4" />
+              {site.cta.resume}
+            </a>
+            <Link
+              href="#contact"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900 px-6 py-3.5 font-medium text-zinc-300 transition-all hover:scale-105 hover:bg-zinc-800 active:scale-95 sm:px-8 sm:py-4"
+            >
+              <Mail className="h-4 w-4" />
+              {site.cta.hire}
             </Link>
-            <Link 
-              href={hero.cta.secondary.href}
-              className="inline-flex items-center justify-center gap-2 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 px-8 py-4 rounded-xl font-medium transition-all hover:scale-105 active:scale-95"
+          </FadeIn>
+
+          <FadeIn delay={0.6}>
+            <Link
+              href="#projects"
+              className="mt-10 inline-flex items-center gap-2 text-sm font-medium text-zinc-500 transition-colors hover:text-violet-300"
             >
-              <Mail className="w-4 h-4" />
-              {hero.cta.secondary.label}
+              Scroll to see my work
+              <ArrowRight className="h-4 w-4" />
             </Link>
           </FadeIn>
         </div>

@@ -1,75 +1,104 @@
 "use client";
-import { FadeIn, StaggerContainer, StaggerItem } from "@/components/Animations";
-import { portfolioData } from "@/data/portfolio";
+
 import { ExternalLink } from "lucide-react";
-import { FaGithub } from "react-icons/fa";
-import Link from "next/link";
+import { FaApple, FaGooglePlay } from "react-icons/fa";
+import { FadeIn, StaggerContainer, StaggerItem } from "@/components/Animations";
+import { EmptyState, ErrorState, LoadingCards } from "@/components/AsyncState";
+import SectionHeading from "@/components/SectionHeading";
+import SmartImage from "@/components/SmartImage";
+import { site } from "@/data/site";
+import { usePublishedCollection } from "@/hooks/usePublishedCollection";
+import { COLLECTIONS } from "@/lib/firestore";
+
+const storeLinks = [
+  { key: "playStoreUrl", label: "Google Play", Icon: FaGooglePlay },
+  { key: "appStoreUrl", label: "App Store", Icon: FaApple },
+  { key: "demoUrl", label: "Demo", Icon: ExternalLink },
+];
 
 export default function Projects() {
-  const { projects } = portfolioData;
+  const { items: projects, loading, error, isEmpty, retry } =
+    usePublishedCollection(COLLECTIONS.projects);
 
   return (
-    <section id="projects" className="py-24 relative bg-zinc-900/50">
+    <section id="projects" className="relative py-24">
       <div className="container mx-auto px-6">
         <FadeIn>
-          <h2 className="space-font text-3xl md:text-5xl font-bold mb-16 text-zinc-100 flex items-center gap-4">
-            <span className="text-violet-500 text-xl font-normal">04.</span>
-            Featured Projects
-            <div className="h-px bg-zinc-800 flex-grow ml-4" />
-          </h2>
+          <SectionHeading {...site.headings.projects} />
         </FadeIn>
 
-        <StaggerContainer className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {projects.map((project, index) => (
-            <StaggerItem key={index}>
-              <div className="group h-full flex flex-col bg-zinc-950 rounded-2xl border border-zinc-800 overflow-hidden hover:border-violet-500/50 transition-all duration-300 hover:shadow-[0_0_30px_rgba(139,92,246,0.15)] hover:-translate-y-2">
-                {/* Project Image Placeholder */}
-                <div className="relative aspect-video bg-zinc-900 overflow-hidden border-b border-zinc-800">
-                  <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 to-transparent z-10 opacity-60" />
-                  <div 
-                    className="w-full h-full bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
-                    style={{ backgroundImage: `url(${project.image})` }}
-                  >
-                    <div className="w-full h-full flex items-center justify-center text-zinc-700 bg-zinc-900">
-                      Project Image
-                    </div>
+        {loading ? (
+          <LoadingCards
+            count={6}
+            className="grid gap-6 md:grid-cols-2 lg:grid-cols-3"
+          />
+        ) : error ? (
+          <ErrorState onRetry={retry} />
+        ) : isEmpty ? (
+          <EmptyState />
+        ) : (
+          <StaggerContainer className="grid gap-6 sm:gap-8 md:grid-cols-2 lg:grid-cols-3">
+            {projects.map((project) => (
+              <StaggerItem key={project.id} className="h-full">
+                <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 transition-all duration-300 hover:-translate-y-2 hover:border-violet-500/50 hover:shadow-[0_0_30px_rgba(139,92,246,0.15)]">
+                  <div className="relative aspect-video w-full overflow-hidden border-b border-zinc-800 bg-zinc-900">
+                    <SmartImage
+                      src={project.imageUrl}
+                      alt={project.title}
+                      fallbackLabel={project.title}
+                      className="transition-transform duration-700 group-hover:scale-105"
+                    />
                   </div>
-                </div>
 
-                <div className="p-6 flex flex-col flex-grow">
-                  <div className="flex justify-between items-start mb-4">
-                    <h3 className="text-xl font-bold text-zinc-100 group-hover:text-violet-400 transition-colors">
-                      {project.title}
-                    </h3>
-                    <div className="flex gap-3 text-zinc-400">
-                      <Link href={project.githubUrl} className="hover:text-violet-400 transition-colors">
-                        <FaGithub className="w-5 h-5" />
-                      </Link>
-                      <Link href={project.liveUrl} className="hover:text-violet-400 transition-colors">
-                        <ExternalLink className="w-5 h-5" />
-                      </Link>
+                  <div className="flex flex-grow flex-col p-5 sm:p-6">
+                    <div className="mb-3 flex items-start justify-between gap-3">
+                      <h3 className="text-lg font-bold text-zinc-100 transition-colors group-hover:text-violet-400 sm:text-xl">
+                        {project.title}
+                      </h3>
+                      <div className="flex shrink-0 gap-2 text-zinc-400">
+                        {storeLinks.map(({ key, label, Icon }) =>
+                          project[key] ? (
+                            <a
+                              key={key}
+                              href={project[key]}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`${project.title} on ${label}`}
+                              className="transition-colors hover:text-violet-400"
+                            >
+                              <Icon className="h-5 w-5" />
+                            </a>
+                          ) : null
+                        )}
+                      </div>
                     </div>
-                  </div>
-                  
-                  <p className="text-zinc-400 mb-6 flex-grow text-sm leading-relaxed">
-                    {project.description}
-                  </p>
 
-                  <div className="flex flex-wrap gap-2 mt-auto">
-                    {project.tags.map((tag, i) => (
-                      <span 
-                        key={i} 
-                        className="text-xs font-medium space-font text-violet-300 bg-violet-500/10 border border-violet-500/20 px-2.5 py-1 rounded-md"
-                      >
-                        {tag}
-                      </span>
-                    ))}
+                    <p className="mb-5 flex-grow text-sm leading-relaxed text-zinc-400">
+                      {project.description}
+                    </p>
+
+                    <div className="mt-auto flex flex-wrap gap-2">
+                      {project.technologies?.map((technology) => (
+                        <span
+                          key={technology}
+                          className="space-font rounded-md border border-violet-500/20 bg-violet-500/10 px-2.5 py-1 text-xs font-medium text-violet-300"
+                        >
+                          {technology}
+                        </span>
+                      ))}
+                    </div>
+
+                    {project.statusNote ? (
+                      <p className="mt-4 rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-xs leading-relaxed text-amber-200/80">
+                        {project.statusNote}
+                      </p>
+                    ) : null}
                   </div>
-                </div>
-              </div>
-            </StaggerItem>
-          ))}
-        </StaggerContainer>
+                </article>
+              </StaggerItem>
+            ))}
+          </StaggerContainer>
+        )}
       </div>
     </section>
   );
