@@ -14,10 +14,16 @@ export default function Navbar() {
       <nav className="container mx-auto flex h-16 items-center justify-between px-6">
         <Link
           href={site.brand.href}
-          className="space-font text-lg font-bold tracking-tight text-zinc-100"
+          className="flex items-center"
           onClick={() => setOpen(false)}
+          aria-label={site.brand.name}
         >
-          {site.brand.name}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/portfolio_header_logo.png"
+            alt={site.brand.name}
+            className="h-10 w-auto object-contain sm:h-12"
+          />
         </Link>
 
         <ul className="hidden items-center gap-6 lg:flex">
