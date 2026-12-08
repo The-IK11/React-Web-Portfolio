@@ -8,12 +8,14 @@ import {
   EyeOff,
   FileText,
   Inbox,
+  LayoutTemplate,
   Loader2,
   LogOut,
   Pencil,
   Plus,
   RefreshCw,
   ShieldAlert,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import { Spinner } from "@/components/AsyncState";
@@ -32,9 +34,13 @@ import { describeFirestoreError } from "@/lib/firestoreErrors";
 import AdminNotice from "@/components/admin/AdminNotice";
 import ConfirmDialog from "@/components/admin/ConfirmDialog";
 import ContentForm from "@/components/admin/ContentForm";
+import SiteSettingsPanel from "@/components/admin/SiteSettingsPanel";
 import SmartImage from "@/components/SmartImage";
 
 const messageStatuses = ["new", "read", "replied", "archived"];
+
+const SETTINGS_CONTENT_VIEW = "settings:content";
+const SETTINGS_ANIMATIONS_VIEW = "settings:animations";
 
 function formatDate(value) {
   if (!value) return "—";
@@ -184,6 +190,36 @@ function Dashboard({ user, onSignOut }) {
   const collections = useMemo(
     () => [...PUBLIC_CONTENT_COLLECTIONS, COLLECTIONS.contactMessages],
     []
+  );
+
+  const tabItems = useMemo(
+    () => [
+      ...PUBLIC_CONTENT_COLLECTIONS.map((name) => ({
+        id: name,
+        label: collectionLabel(name),
+        icon: FileText,
+        count: data[name]?.length ?? 0,
+      })),
+      {
+        id: SETTINGS_CONTENT_VIEW,
+        label: "Site content",
+        icon: LayoutTemplate,
+        count: null,
+      },
+      {
+        id: SETTINGS_ANIMATIONS_VIEW,
+        label: "Animations",
+        icon: Sparkles,
+        count: null,
+      },
+      {
+        id: COLLECTIONS.contactMessages,
+        label: "Messages",
+        icon: Inbox,
+        count: data[COLLECTIONS.contactMessages]?.length ?? 0,
+      },
+    ],
+    [data]
   );
 
   const loadAll = useCallback(async () => {
@@ -346,6 +382,11 @@ function Dashboard({ user, onSignOut }) {
   };
 
   const isMessages = activeCollection === COLLECTIONS.contactMessages;
+  const isSettingsView =
+    activeCollection === SETTINGS_CONTENT_VIEW ||
+    activeCollection === SETTINGS_ANIMATIONS_VIEW;
+  const activeSettingsView =
+    activeCollection === SETTINGS_ANIMATIONS_VIEW ? "animations" : "content";
   const activeSchema = getContentSchema(activeCollection);
   const activeDocuments = data[activeCollection] || [];
   const activeImageField = getImageField(activeCollection);
@@ -397,16 +438,15 @@ function Dashboard({ user, onSignOut }) {
 
       <nav aria-label="Collections" className="mb-6 overflow-x-auto">
         <div className="flex min-w-max gap-2 border-b border-zinc-800 pb-2">
-          {collections.map((collectionName) => {
-            const isActive = collectionName === activeCollection;
-            const count = data[collectionName]?.length ?? 0;
-            const messagesTab = collectionName === COLLECTIONS.contactMessages;
+          {tabItems.map((item) => {
+            const isActive = item.id === activeCollection;
+            const Icon = item.icon;
 
             return (
               <button
-                key={collectionName}
+                key={item.id}
                 type="button"
-                onClick={() => setActiveCollection(collectionName)}
+                onClick={() => setActiveCollection(item.id)}
                 aria-current={isActive ? "page" : undefined}
                 className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors ${
                   isActive
@@ -414,28 +454,32 @@ function Dashboard({ user, onSignOut }) {
                     : "border-transparent text-zinc-400 hover:border-zinc-800 hover:bg-zinc-900 hover:text-zinc-200"
                 }`}
               >
-                {messagesTab ? (
-                  <Inbox className="h-4 w-4" />
-                ) : (
-                  <FileText className="h-4 w-4" />
-                )}
-                {collectionLabel(collectionName)}
-                <span
-                  className={`rounded-md px-1.5 py-0.5 text-[11px] ${
-                    isActive
-                      ? "bg-violet-500/20 text-violet-200"
-                      : "bg-zinc-800 text-zinc-400"
-                  }`}
-                >
-                  {loading ? "…" : count}
-                </span>
+                <Icon className="h-4 w-4" />
+                {item.label}
+                {item.count !== null ? (
+                  <span
+                    className={`rounded-md px-1.5 py-0.5 text-[11px] ${
+                      isActive
+                        ? "bg-violet-500/20 text-violet-200"
+                        : "bg-zinc-800 text-zinc-400"
+                    }`}
+                  >
+                    {loading ? "…" : item.count}
+                  </span>
+                ) : null}
               </button>
             );
           })}
         </div>
       </nav>
 
-      {loading ? (
+      {isSettingsView ? (
+        <SiteSettingsPanel
+          key={activeCollection}
+          view={activeSettingsView}
+          onNotice={notify}
+        />
+      ) : loading ? (
         <Spinner label="Loading Firestore documents" />
       ) : loadError ? (
         <div className="flex items-start gap-3 rounded-2xl border border-red-500/30 bg-red-500/10 p-5 text-sm text-red-200">

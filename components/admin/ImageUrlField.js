@@ -11,6 +11,8 @@ export default function ImageUrlField({
   error,
   help,
   required = false,
+  fallbackSrc = "",
+  fallbackLabel = "Bundled image",
   onChange,
   onBlur,
 }) {
@@ -62,10 +64,26 @@ export default function ImageUrlField({
       <div className="mt-3 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950">
         {!url ? (
           <div className="flex min-h-32 flex-col items-center justify-center gap-2 px-4 py-8 text-center">
-            <ImageOff className="h-6 w-6 text-zinc-700" />
-            <p className="text-xs text-zinc-500">
-              Paste an HTTPS image URL to see a preview.
-            </p>
+            {fallbackSrc ? (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={fallbackSrc}
+                  alt={fallbackLabel}
+                  className="mb-2 max-h-40 w-full object-cover opacity-70"
+                />
+                <p className="text-xs text-zinc-400">
+                  {fallbackLabel} is used while this field is blank.
+                </p>
+              </>
+            ) : (
+              <>
+                <ImageOff className="h-6 w-6 text-zinc-700" />
+                <p className="text-xs text-zinc-500">
+                  Paste an HTTPS image URL to see a preview.
+                </p>
+              </>
+            )}
           </div>
         ) : !isHttps ? (
           <div className="flex min-h-32 flex-col items-center justify-center gap-2 px-4 py-8 text-center">

@@ -18,7 +18,7 @@ export const profile = {
       "Flutter Developer • Frontend-App Developer • UI/UX Enthusiast",
   },
 
-  photo: "/images/profile_picture.jpg",
+  photo: "/images/Gemini_Generated_Image_kkinpekkinpekkin.jpg",
   photoAlt: "MD. Ibrahim Khalil",
 
   about: {

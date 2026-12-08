@@ -42,6 +42,17 @@ rules_version = '2';
 //   uid, email, displayName, createdAt. Managed ONLY from the Firebase Console
 //   or Admin SDK. No client writes, no list, no privilege escalation.
 //
+// siteSettings/general
+//   profile:    { name, role, photoUrl }
+//   hero:       { heading, subtitle, introDesktop, introMobile, availability,
+//                 resumeLabel, hireLabel }
+//   about:      { heading, description, additionalText }
+//   footer:     { heading, description, tagline, copyrightText }
+//   animations: { profileEnabled, profileStyle, cursorEnabled, cursorStyle,
+//                 astronautEnabled }
+//   Public read, admin-only write, createdAt immutable. A missing document or
+//   any denied read falls back to the static content in `data/`.
+//
 // NOTE: rules cannot iterate lists, so technologies validates every possible
 // index (up to 10 items) explicitly: each element must be a string of 1..40
 // characters. Unsupported/extra elements cause the write to be denied.
@@ -223,6 +234,73 @@ service cloud.firestore {
     }
 
     // -----------------------------------------------------------
+    // Site settings: one public document, admin-only writes
+    // -----------------------------------------------------------
+    function isSiteProfile(data) {
+      return data is map &&
+        data.keys().hasOnly(['name','role','photoUrl']) &&
+        data.keys().hasAll(['name','role','photoUrl']) &&
+        isStringField(data, 'name', 1, 120) &&
+        isStringField(data, 'role', 1, 120) &&
+        (data.photoUrl == '' || isValidUrlValue(data.photoUrl));
+    }
+
+    function isSiteHero(data) {
+      return data is map &&
+        data.keys().hasOnly(['heading','subtitle','introDesktop','introMobile','availability','resumeLabel','hireLabel']) &&
+        data.keys().hasAll(['heading','subtitle','introDesktop','introMobile','availability','resumeLabel','hireLabel']) &&
+        isStringField(data, 'heading', 1, 160) &&
+        isStringField(data, 'subtitle', 1, 300) &&
+        isStringField(data, 'introDesktop', 1, 300) &&
+        isStringField(data, 'introMobile', 1, 300) &&
+        isStringField(data, 'availability', 1, 80) &&
+        isStringField(data, 'resumeLabel', 1, 60) &&
+        isStringField(data, 'hireLabel', 1, 60);
+    }
+
+    function isSiteAbout(data) {
+      return data is map &&
+        data.keys().hasOnly(['heading','description','additionalText']) &&
+        data.keys().hasAll(['heading','description','additionalText']) &&
+        isStringField(data, 'heading', 1, 160) &&
+        isStringField(data, 'description', 1, 5000) &&
+        isStringField(data, 'additionalText', 0, 5000);
+    }
+
+    function isSiteFooter(data) {
+      return data is map &&
+        data.keys().hasOnly(['heading','description','tagline','copyrightText']) &&
+        data.keys().hasAll(['heading','description','tagline','copyrightText']) &&
+        isStringField(data, 'heading', 1, 120) &&
+        isStringField(data, 'description', 0, 500) &&
+        isStringField(data, 'tagline', 0, 200) &&
+        isStringField(data, 'copyrightText', 1, 200);
+    }
+
+    function isSiteAnimations(data) {
+      return data is map &&
+        data.keys().hasOnly(['profileEnabled','profileStyle','cursorEnabled','cursorStyle','astronautEnabled']) &&
+        data.keys().hasAll(['profileEnabled','profileStyle','cursorEnabled','cursorStyle','astronautEnabled']) &&
+        data.profileEnabled is bool &&
+        data.profileStyle in ['float','pulse','still'] &&
+        data.cursorEnabled is bool &&
+        data.cursorStyle in ['glow','dot'] &&
+        data.astronautEnabled is bool;
+    }
+
+    function isSiteSettings(data) {
+      return hasOnlyFields(data, ['profile','hero','about','footer','animations','createdAt','updatedAt']) &&
+        hasAllFields(data, ['profile','hero','about','footer','animations','createdAt','updatedAt']) &&
+        isSiteProfile(data.profile) &&
+        isSiteHero(data.hero) &&
+        isSiteAbout(data.about) &&
+        isSiteFooter(data.footer) &&
+        isSiteAnimations(data.animations) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // -----------------------------------------------------------
     // Portfolio content: public read of published docs, admin write
     // -----------------------------------------------------------
     match /projects/{projectId} {
@@ -300,6 +378,20 @@ service cloud.firestore {
         request.resource.data.createdAt == resource.data.createdAt &&
         request.resource.data.updatedAt == request.time;
       allow delete: if isAdmin();
+    }
+
+    // -----------------------------------------------------------
+    // Site settings: public read, admin-only writes, no client delete
+    // -----------------------------------------------------------
+    match /siteSettings/general {
+      allow read: if true;
+      allow create: if isAdmin() && isSiteSettings(request.resource.data) &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+      allow update: if isAdmin() && isSiteSettings(request.resource.data) &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if false;
     }
 
     // -----------------------------------------------------------

@@ -2,6 +2,9 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import SmoothScrolling from "@/components/SmoothScrolling";
+import { SiteSettingsProvider } from "@/components/SiteSettingsProvider";
+import CustomCursor from "@/components/CustomCursor";
+import AstronautScroll from "@/components/AstronautScroll";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -32,8 +35,12 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body className="min-h-screen bg-zinc-950 font-sans text-zinc-50 antialiased selection:bg-violet-500/30 selection:text-violet-200">
-        <Navbar />
-        <SmoothScrolling>{children}</SmoothScrolling>
+        <SiteSettingsProvider>
+          <Navbar />
+          <SmoothScrolling>{children}</SmoothScrolling>
+          <CustomCursor />
+          <AstronautScroll />
+        </SiteSettingsProvider>
       </body>
     </html>
   );

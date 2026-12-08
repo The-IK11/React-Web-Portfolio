@@ -3,24 +3,35 @@
 import Link from "next/link";
 import { ArrowUp } from "lucide-react";
 import SocialLinks from "@/components/SocialLinks";
+import { useSiteSettings } from "@/components/SiteSettingsProvider";
 import { profile } from "@/data/profile";
-import { site } from "@/data/site";
 
 export default function Footer() {
+  const { settings } = useSiteSettings();
+  const { footer } = settings;
+
   return (
     <footer className="border-t border-zinc-900 bg-zinc-950 py-12">
       <div className="container mx-auto flex flex-col items-center px-6">
         <SocialLinks socials={profile.socials} />
 
         <p className="mt-8 text-center text-sm text-zinc-600">
-          Designed &amp; Built by{" "}
-          <span className="text-violet-400/80">{profile.name}</span>
+          {footer.heading}{" "}
+          <span className="text-violet-400/80">{settings.profile.name}</span>
         </p>
-        <p className="space-font mt-2 text-center text-xs text-zinc-700">
-          {site.footer.tagline}
-        </p>
+        {footer.description ? (
+          <p className="mt-2 max-w-xl text-center text-sm leading-relaxed text-zinc-500">
+            {footer.description}
+          </p>
+        ) : null}
+        {footer.tagline ? (
+          <p className="space-font mt-2 text-center text-xs text-zinc-700">
+            {footer.tagline}
+          </p>
+        ) : null}
         <p className="mt-1 text-center text-xs text-zinc-700">
-          &copy; {new Date().getFullYear()} {profile.name}. {site.footer.rights}
+          &copy; {new Date().getFullYear()} {settings.profile.name}.{" "}
+          {footer.copyrightText}
         </p>
 
         <Link
